@@ -15,7 +15,7 @@ body {
   overflow: hidden;
 }
 
-/* Sidebar */
+/* #region Sidebar */
 
 .sidebar {
   width: 240px;
@@ -70,8 +70,9 @@ body {
   color: #aaa092;
   font-size: 12px;
 }
+/* #endregion */
 
-/* Workspace */
+/* #region Workspace */
 
 #workspace {
   flex: 1;
@@ -87,8 +88,9 @@ body {
   height: 1600px;
   overflow: hidden;
 }
+/* #endregion */
 
-/* Welcome message */
+/* #region Welcome message */
 
 .welcome {
   position: absolute;
@@ -108,8 +110,9 @@ body {
 .welcome p {
   color: #938a7c;
 }
+/* #endregion */
 
-/* Cards */
+/* #region Cards */
 
 .card {
   position: absolute;
@@ -145,7 +148,9 @@ body {
     transform 220ms ease;
 }
 
-/* Card header */
+/* #endregion */
+
+/* #region Card header */
 
 .card-header {
   display: flex;
@@ -169,8 +174,9 @@ body {
   background-image: radial-gradient(circle, #b2a58f 1.5px, transparent 1.6px);
   background-size: 6px 6px;
 }
+/* #endregion */
 
-/* Card title */
+/* #region Card title */
 
 .card-title {
   flex: 1;
@@ -186,8 +192,9 @@ body {
 .card-title:focus {
   outline: none;
 }
+/* #endregion */
 
-/* Delete button */
+/* #region Delete button */
 
 .card-delete {
   position: absolute;
@@ -224,8 +231,9 @@ body {
   background: #f1e6dc;
   color: #8e5546;
 }
+/* #endregion */
 
-/* Card content */
+/* #region Card content */
 
 .card-content {
   min-height: 120px;
@@ -249,8 +257,9 @@ body {
 .card:focus-within {
   border-color: #c8b99e;
 }
+/* #endregion */
 
-/* Markdown */
+/* #region Markdown */
 
 .card-content h1,
 .card-content h2,
@@ -362,18 +371,9 @@ body {
   margin-right: 6px;
   accent-color: #82745e;
 }
+/* #endregion */
 
-/* Custom Formatting */
-
-.markdown-callout-warning {
-  background-color: #fff0d6;
-  border-radius: 5px;
-  padding: 7.5px;
-  outline: #e5bc78;
-  outline-style: solid;
-  outline-width: 1.5px;
-  margin-bottom: 15px;
-}
+/* #region Custom Formatting */
 
 .markdown-callout-title {
   font-weight: 500;
@@ -385,6 +385,17 @@ body {
   padding-bottom: 3px;
 }
 
+/* #region Warning */
+.markdown-callout-warning {
+  background-color: #fff0d6;
+  border-radius: 5px;
+  padding: 7.5px;
+  outline: #e5bc78;
+  outline-style: solid;
+  outline-width: 1.5px;
+  margin-bottom: 15px;
+}
+
 .markdown-callout-content-warning {
   background-color: #f9dfad;
   border-radius: 5px;
@@ -394,7 +405,9 @@ body {
   line-height: 1.5;
   color: #a66b20;
 }
+/* #endregion */
 
+/* #region Info */
 .markdown-callout-info {
   background-color: #e0eff9;
   border-radius: 5px;
@@ -414,7 +427,9 @@ body {
   line-height: 1.5;
   color: #356b91;
 }
+/* #endregion */
 
+/* #region Success */
 .markdown-callout-success {
   background-color: #e8f1d9;
   border-radius: 5px;
@@ -434,8 +449,120 @@ body {
   line-height: 1.5;
   color: #4f7539;
 }
+/* #endregion */
 
-/* Editor */
+/* #region Error */
+.markdown-callout-error {
+  background-color: #e8f1d9;
+  border-radius: 5px;
+  padding: 7.5px;
+  outline: #b8ce98;
+  outline-style: solid;
+  outline-width: 1.5px;
+  margin-bottom: 15px;
+}
+
+.markdown-callout-content-error {
+  background-color: #d8e9c2;
+  border-radius: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+  padding: 5px;
+  line-height: 1.5;
+  color: #4f7539;
+}
+/* #endregion */
+
+/* #region Success */
+.markdown-callout-tip {
+  background-color: #e8f1d9;
+  border-radius: 5px;
+  padding: 7.5px;
+  outline: #b8ce98;
+  outline-style: solid;
+  outline-width: 1.5px;
+  margin-bottom: 15px;
+}
+
+.markdown-callout-content-tip {
+  background-color: #d8e9c2;
+  border-radius: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+  padding: 5px;
+  line-height: 1.5;
+  color: #4f7539;
+}
+/* #endregion */
+
+/* #region Success */
+.markdown-callout-reminder {
+  background-color: #e8f1d9;
+  border-radius: 5px;
+  padding: 7.5px;
+  outline: #b8ce98;
+  outline-style: solid;
+  outline-width: 1.5px;
+  margin-bottom: 15px;
+}
+
+.markdown-callout-content-reminder {
+  background-color: #d8e9c2;
+  border-radius: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+  padding: 5px;
+  line-height: 1.5;
+  color: #4f7539;
+}
+/* #endregion */
+/* #region Success */
+.markdown-callout-notification {
+  background-color: #e8f1d9;
+  border-radius: 5px;
+  padding: 7.5px;
+  outline: #b8ce98;
+  outline-style: solid;
+  outline-width: 1.5px;
+  margin-bottom: 15px;
+}
+
+.markdown-callout-content-notification {
+  background-color: #d8e9c2;
+  border-radius: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+  padding: 5px;
+  line-height: 1.5;
+  color: #4f7539;
+}
+/* #endregion */
+
+/* #region Success */
+.markdown-callout-personal {
+  background-color: #e8f1d9;
+  border-radius: 5px;
+  padding: 7.5px;
+  outline: #b8ce98;
+  outline-style: solid;
+  outline-width: 1.5px;
+  margin-bottom: 15px;
+}
+
+.markdown-callout-content-personal {
+  background-color: #d8e9c2;
+  border-radius: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+  padding: 5px;
+  line-height: 1.5;
+  color: #4f7539;
+}
+/* #endregion */
+
+/* #endregion */
+
+/* #region Editor */
 
 .markdown-editor {
   display: block;
@@ -456,8 +583,12 @@ body {
   color: #b0a797;
 }
 
-/* Canvas boundary feedback */
+/* #endregion */
+
+/* #region Canvas boundary feedback */
 
 .card.is-dragging {
   user-select: none;
 }
+
+/* #endregion */

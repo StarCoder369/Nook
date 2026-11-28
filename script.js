@@ -489,8 +489,23 @@ registerMarkdownExtension({
 //    Custom callout Markdown extensions
 // --------------------------------------------------
 
+// --------------------------------------------------
+//    Custom callout Markdown extensions
+// --------------------------------------------------
+
+const calloutTypes = {
+  warning: "Warning",
+  info: "Info",
+  success: "Success",
+  error: "Error",
+  tip: "Tip",
+  reminder: "Reminder",
+  notification: "Notification",
+  personal: "Personal",
+};
+
 function createCalloutExtension(lines, index, context, type) {
-  const openingLine = lines[index].trim();
+  const openingLine = lines[index].trim().toLowerCase;
 
   if (openingLine !== `::: ${type}`) {
     return null;
@@ -508,16 +523,10 @@ function createCalloutExtension(lines, index, context, type) {
     contentLines.push(lines[i]);
   }
 
-  // Leave an unclosed callout alone instead of consuming the rest of the card.
+  // Don't consume the rest of the card if the callout isn't closed.
   if (closingIndex === -1) {
     return null;
   }
-
-  const labels = {
-    warning: "Warning",
-    info: "Info",
-    success: "Success",
-  };
 
   const content = contentLines
     .map((line) => context.renderInline(line))
@@ -526,41 +535,27 @@ function createCalloutExtension(lines, index, context, type) {
   return {
     html: `
       <div class="markdown-callout markdown-callout-${type}">
-        <div class="markdown-callout-title">${labels[type]}</div>
-        <div class="markdown-callout-content-${type}">${content}</div>
+        <div class="markdown-callout-title markdown-callout-title-${type}">
+          ${calloutTypes[type]}
+        </div>
+        <div class="markdown-callout-content-${type}">
+          ${content}
+        </div>
       </div>
     `,
     consumed: closingIndex - index + 1,
   };
 }
 
-function warningExtension(lines, index, context) {
-  return createCalloutExtension(lines, index, context, "warning");
-}
-
-function infoExtension(lines, index, context) {
-  return createCalloutExtension(lines, index, context, "info");
-}
-
-function successExtension(lines, index, context) {
-  return createCalloutExtension(lines, index, context, "success");
-}
-
 function registerCustomMarkdownExtensions() {
-  registerMarkdownExtension({
-    name: "warning-callout",
-    block: warningExtension,
-  });
-
-  registerMarkdownExtension({
-    name: "info-callout",
-    block: infoExtension,
-  });
-
-  registerMarkdownExtension({
-    name: "success-callout",
-    block: successExtension,
-  });
+  for (const type of Object.keys(calloutTypes)) {
+    registerMarkdownExtension({
+      name: `${type}-callout`,
+      block(lines, index, context) {
+        return createCalloutExtension(lines, index, context, type);
+      },
+    });
+  }
 }
 
 registerCustomMarkdownExtensions();
