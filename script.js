@@ -489,10 +489,6 @@ registerMarkdownExtension({
 //    Custom callout Markdown extensions
 // --------------------------------------------------
 
-// --------------------------------------------------
-//    Custom callout Markdown extensions
-// --------------------------------------------------
-
 const calloutTypes = {
   warning: "Warning",
   info: "Info",
@@ -505,7 +501,7 @@ const calloutTypes = {
 };
 
 function createCalloutExtension(lines, index, context, type) {
-  const openingLine = lines[index].trim().toLowerCase;
+  const openingLine = lines[index].trim().toLowerCase();
 
   if (openingLine !== `::: ${type}`) {
     return null;

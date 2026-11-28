@@ -453,39 +453,39 @@ body {
 
 /* #region Error */
 .markdown-callout-error {
-  background-color: #e8f1d9;
+  background-color: #f9e1e0;
   border-radius: 5px;
   padding: 7.5px;
-  outline: #b8ce98;
+  outline: #dfa3a1;
   outline-style: solid;
   outline-width: 1.5px;
   margin-bottom: 15px;
 }
 
 .markdown-callout-content-error {
-  background-color: #d8e9c2;
+  background-color: #f0c6c5;
   border-radius: 5px;
   padding-left: 5px;
   padding-right: 5px;
   padding: 5px;
   line-height: 1.5;
-  color: #4f7539;
+  color: #a33e42;
 }
 /* #endregion */
 
-/* #region Success */
+/* #region Tip */
 .markdown-callout-tip {
-  background-color: #e8f1d9;
+  background-color: #f0e3fa;
   border-radius: 5px;
   padding: 7.5px;
-  outline: #b8ce98;
+  outline: #d0b2e7;
   outline-style: solid;
   outline-width: 1.5px;
   margin-bottom: 15px;
 }
 
 .markdown-callout-content-tip {
-  background-color: #d8e9c2;
+  background-color: #e1cdf2;
   border-radius: 5px;
   padding-left: 5px;
   padding-right: 5px;
@@ -495,68 +495,69 @@ body {
 }
 /* #endregion */
 
-/* #region Success */
+/* #region Reminder */
 .markdown-callout-reminder {
-  background-color: #e8f1d9;
+  background-color: #fbe9d8;
   border-radius: 5px;
   padding: 7.5px;
-  outline: #b8ce98;
+  outline: #e7be91;
   outline-style: solid;
   outline-width: 1.5px;
   margin-bottom: 15px;
 }
 
 .markdown-callout-content-reminder {
-  background-color: #d8e9c2;
+  background-color: #f3d9bb;
   border-radius: 5px;
   padding-left: 5px;
   padding-right: 5px;
   padding: 5px;
   line-height: 1.5;
-  color: #4f7539;
+  color: #a56732;
 }
 /* #endregion */
-/* #region Success */
+
+/* #region Notification */
 .markdown-callout-notification {
-  background-color: #e8f1d9;
+  background-color: #e4e7f5;
   border-radius: 5px;
   padding: 7.5px;
-  outline: #b8ce98;
+  outline: #b8c1e3;
   outline-style: solid;
   outline-width: 1.5px;
   margin-bottom: 15px;
 }
 
 .markdown-callout-content-notification {
-  background-color: #d8e9c2;
+  background-color: #d2d8ed;
   border-radius: 5px;
   padding-left: 5px;
   padding-right: 5px;
   padding: 5px;
   line-height: 1.5;
-  color: #4f7539;
+  color: #5869a5;
 }
 /* #endregion */
 
-/* #region Success */
+/* #region Personal */
 .markdown-callout-personal {
-  background-color: #e8f1d9;
+  background-color: #f8e5ef;
   border-radius: 5px;
   padding: 7.5px;
-  outline: #b8ce98;
+  outline: #e4b4cf;
   outline-style: solid;
   outline-width: 1.5px;
   margin-bottom: 15px;
 }
 
 .markdown-callout-content-personal {
-  background-color: #d8e9c2;
+  background-color: #f0d0e1;
   border-radius: 5px;
   padding-left: 5px;
   padding-right: 5px;
   padding: 5px;
   line-height: 1.5;
-  color: #4f7539;
+  color: #a6537e;
 }
 /* #endregion */
 
