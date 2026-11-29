@@ -229,7 +229,11 @@ function enableCardDragging(card, dragSurface) {
   });
 
   dragSurface.addEventListener("pointermove", (event) => {
-    if (!dragState || event.pointerId !== dragState.pointerId) {
+    if (
+      !dragState ||
+      event.pointerId !== dragState.pointerId ||
+      !dragSurface.hasPointerCapture(event.pointerId)
+    ) {
       return;
     }
 
@@ -255,7 +259,11 @@ function enableCardDragging(card, dragSurface) {
     card.classList.remove("is-dragging");
   }
 
-  dragSurface.addEventListener("pointerup", stopDragging);
+  dragSurface.addEventListener("pointerup", (event) => {
+    if (dragSurface.hasPointerCapture(event.pointerId)) {
+      dragSurface.releasePointerCapture(event.pointerId);
+    }
+  });
   dragSurface.addEventListener("pointercancel", stopDragging);
 }
 
