@@ -8,6 +8,17 @@ let hoveredCard = null;
 let spawnIndex = 0;
 let highestZIndex = 0;
 
+const MAX_CARDS = 30;
+const MAX_CARD_CHARACTERS = 2000;
+const CANVAS_WIDTH = 2400;
+const CANVAS_HEIGHT = 1600;
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 1.5;
+const ZOOM_STEP = 0.1;
+
+let zoomLevel = 1;
+let canvasShell = null;
+
 const spawnOffsets = [
   { x: 0, y: 0 },
   { x: 85, y: -35 },
@@ -24,7 +35,7 @@ const spawnOffsets = [
 ];
 
 // --------------------------------------------------
-//    General helpers
+// General helpers
 // --------------------------------------------------
 
 function clamp(value, min, max) {
@@ -32,8 +43,107 @@ function clamp(value, min, max) {
 }
 
 function centerCanvasOnStart() {
-  workspace.scrollLeft = (canvas.clientWidth - workspace.clientWidth) / 2;
-  workspace.scrollTop = (canvas.clientHeight - workspace.clientHeight) / 2;
+  const scaledWidth = canvas.clientWidth * zoomLevel;
+  const scaledHeight = canvas.clientHeight * zoomLevel;
+
+  workspace.scrollLeft = Math.max(0, (scaledWidth - workspace.clientWidth) / 2);
+  workspace.scrollTop = Math.max(
+    0,
+    (scaledHeight - workspace.clientHeight) / 2,
+  );
+}
+
+function setupCanvasZoom() {
+  canvasShell = document.createElement("div");
+  canvasShell.className = "canvas-zoom-shell";
+
+  canvas.parentNode.insertBefore(canvasShell, canvas);
+  canvasShell.appendChild(canvas);
+
+  canvas.style.width = `${CANVAS_WIDTH}px`;
+  canvas.style.height = `${CANVAS_HEIGHT}px`;
+  canvas.style.transformOrigin = "top left";
+
+  const controls = document.createElement("div");
+  controls.className = "canvas-zoom-controls";
+
+  controls.innerHTML = `
+    <button type="button" class="zoom-out" aria-label="Zoom out">−</button>
+    <span class="zoom-level">100%</span>
+    <button type="button" class="zoom-in" aria-label="Zoom in">+</button>
+    <button type="button" class="zoom-reset">Reset</button>
+  `;
+
+  workspace.insertBefore(controls, canvasShell);
+
+  controls.querySelector(".zoom-out").addEventListener("click", () => {
+    setZoom(zoomLevel - ZOOM_STEP);
+  });
+
+  controls.querySelector(".zoom-in").addEventListener("click", () => {
+    setZoom(zoomLevel + ZOOM_STEP);
+  });
+
+  controls.querySelector(".zoom-reset").addEventListener("click", () => {
+    setZoom(1);
+  });
+
+  workspace.addEventListener(
+    "wheel",
+    (event) => {
+      if (!event.ctrlKey && !event.metaKey) {
+        return;
+      }
+
+      event.preventDefault();
+      setZoom(zoomLevel + (event.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP));
+    },
+    { passive: false },
+  );
+
+  updateZoomLayout();
+}
+
+function updateZoomLayout() {
+  if (!canvasShell) {
+    return;
+  }
+
+  canvas.style.transform = `scale(${zoomLevel})`;
+
+  canvasShell.style.width = `${CANVAS_WIDTH * zoomLevel}px`;
+  canvasShell.style.height = `${CANVAS_HEIGHT * zoomLevel}px`;
+
+  const label = workspace.querySelector(".zoom-level");
+
+  if (label) {
+    label.textContent = `${Math.round(zoomLevel * 100)}%`;
+  }
+}
+
+function setZoom(nextZoom) {
+  const next = clamp(Math.round(nextZoom * 100) / 100, MIN_ZOOM, MAX_ZOOM);
+
+  if (next === zoomLevel) {
+    return;
+  }
+
+  const centerX =
+    (workspace.scrollLeft + workspace.clientWidth / 2) / zoomLevel;
+  const centerY =
+    (workspace.scrollTop + workspace.clientHeight / 2) / zoomLevel;
+
+  zoomLevel = next;
+  updateZoomLayout();
+
+  workspace.scrollLeft = Math.max(
+    0,
+    centerX * zoomLevel - workspace.clientWidth / 2,
+  );
+  workspace.scrollTop = Math.max(
+    0,
+    centerY * zoomLevel - workspace.clientHeight / 2,
+  );
 }
 
 function bringCardToFront(card) {
@@ -52,7 +162,7 @@ function keepCardInsideCanvas(card) {
 }
 
 // --------------------------------------------------
-//    Card spawning
+// Card spawning
 // --------------------------------------------------
 
 function getSpawnPosition(card) {
@@ -65,8 +175,10 @@ function getSpawnPosition(card) {
   const jitterX = (Math.random() - 0.5) * 30;
   const jitterY = (Math.random() - 0.5) * 30;
 
-  const centerX = workspace.scrollLeft + workspace.clientWidth / 2;
-  const centerY = workspace.scrollTop + workspace.clientHeight / 2;
+  const centerX =
+    (workspace.scrollLeft + workspace.clientWidth / 2) / zoomLevel;
+  const centerY =
+    (workspace.scrollTop + workspace.clientHeight / 2) / zoomLevel;
 
   const desiredX = centerX - cardWidth / 2 + offset.x + jitterX;
   const desiredY = centerY - cardHeight / 2 + offset.y + jitterY;
@@ -81,7 +193,7 @@ function getSpawnPosition(card) {
 }
 
 // --------------------------------------------------
-//    Card dragging
+// Card dragging
 // --------------------------------------------------
 
 function enableCardDragging(card, dragSurface) {
@@ -111,7 +223,6 @@ function enableCardDragging(card, dragSurface) {
     card.classList.add("is-dragging");
 
     dragSurface.setPointerCapture(event.pointerId);
-
     event.preventDefault();
   });
 
@@ -120,8 +231,8 @@ function enableCardDragging(card, dragSurface) {
       return;
     }
 
-    const deltaX = event.clientX - dragState.startX;
-    const deltaY = event.clientY - dragState.startY;
+    const deltaX = (event.clientX - dragState.startX) / zoomLevel;
+    const deltaY = (event.clientY - dragState.startY) / zoomLevel;
 
     const maxX = Math.max(0, canvas.clientWidth - card.offsetWidth);
     const maxY = Math.max(0, canvas.clientHeight - card.offsetHeight);
@@ -147,7 +258,7 @@ function enableCardDragging(card, dragSurface) {
 }
 
 // --------------------------------------------------
-//    Card dissolving
+// Card dissolving
 // --------------------------------------------------
 
 function dissolveCard(card) {
@@ -164,19 +275,22 @@ function dissolveCard(card) {
   card.addEventListener("transitionend", (event) => {
     if (event.target === card && event.propertyName === "transform") {
       card.remove();
+      addCardButton.disabled = false;
+      addCardButton.title = "Add card";
     }
   });
 
-  // Fallback in case the transition event doesn't fire.
   setTimeout(() => {
     if (card.isConnected) {
       card.remove();
+      addCardButton.disabled = false;
+      addCardButton.title = "Add card";
     }
   }, 300);
 }
 
 // --------------------------------------------------
-//    Markdown renderer
+// Markdown renderer
 // --------------------------------------------------
 
 const markdownBlockExtensions = [];
@@ -282,9 +396,8 @@ function renderMarkdown(source) {
 
   return output.join("\n");
 }
-
 // --------------------------------------------------
-//    Built-in Markdown extensions
+// Built-in Markdown extensions
 // --------------------------------------------------
 
 // Inline code: `code`
@@ -435,11 +548,14 @@ registerMarkdownExtension({
       let itemText = match[2];
       let checkbox = "";
 
+      const sourceLineIndex = index;
       const taskMatch = itemText.match(/^\[([ xX])\]\s*(.*)$/);
 
       if (taskMatch) {
         const checked = taskMatch[1].toLowerCase() === "x";
-        checkbox = `<input type="checkbox" disabled ${checked ? "checked" : ""}>`;
+
+        checkbox = `<input class="markdown-task-checkbox" type="checkbox" data-task-line="${sourceLineIndex}" ${checked ? "checked" : ""}>`;
+
         itemText = taskMatch[2];
       }
 
@@ -473,7 +589,6 @@ registerMarkdownExtension({
       index++;
     }
 
-    // Consume the closing fence when one exists.
     if (index < lines.length) {
       index++;
     }
@@ -486,7 +601,7 @@ registerMarkdownExtension({
 });
 
 // --------------------------------------------------
-//    Custom callout Markdown extensions
+// Custom callout Markdown extensions
 // --------------------------------------------------
 
 const calloutTypes = {
@@ -519,7 +634,6 @@ function createCalloutExtension(lines, index, context, type) {
     contentLines.push(lines[i]);
   }
 
-  // Don't consume the rest of the card if the callout isn't closed.
   if (closingIndex === -1) {
     return null;
   }
@@ -547,6 +661,7 @@ function registerCustomMarkdownExtensions() {
   for (const type of Object.keys(calloutTypes)) {
     registerMarkdownExtension({
       name: `${type}-callout`,
+
       block(lines, index, context) {
         return createCalloutExtension(lines, index, context, type);
       },
@@ -555,35 +670,83 @@ function registerCustomMarkdownExtensions() {
 }
 
 registerCustomMarkdownExtensions();
-
 // --------------------------------------------------
-//    Card editing
+// Card editing
 // --------------------------------------------------
 
 function beginEditingCard(card, preview) {
   if (
     card.classList.contains("is-dissolving") ||
-    card.querySelector(".markdown-editor")
+    card.querySelector(".markdown-editor-wrapper")
   ) {
     return;
   }
 
+  const wrapper = document.createElement("div");
+  wrapper.className = "markdown-editor-wrapper";
+
   const editor = document.createElement("textarea");
   editor.classList.add("markdown-editor");
   editor.value = card.dataset.markdown || "";
+  editor.maxLength = MAX_CARD_CHARACTERS;
   editor.placeholder = "Write something...";
+  editor.setAttribute("aria-label", "Card content in Markdown");
 
-  preview.replaceWith(editor);
+  const counter = document.createElement("div");
+  counter.className = "markdown-character-count";
+  counter.textContent = `${editor.value.length}/${MAX_CARD_CHARACTERS}`;
 
-  editor.focus();
+  wrapper.appendChild(editor);
+  wrapper.appendChild(counter);
+  preview.replaceWith(wrapper);
 
-  editor.addEventListener("input", () => {
+  function resizeEditor() {
     editor.style.height = "auto";
     editor.style.height = `${Math.max(120, editor.scrollHeight)}px`;
+    keepCardInsideCanvas(card);
+  }
+
+  function updateCounter() {
+    counter.textContent = `${editor.value.length}/${MAX_CARD_CHARACTERS}`;
+    counter.classList.toggle(
+      "is-limit",
+      editor.value.length >= MAX_CARD_CHARACTERS,
+    );
+  }
+
+  editor.addEventListener("input", () => {
+    if (editor.value.length > MAX_CARD_CHARACTERS) {
+      const cursor = Math.min(editor.selectionStart, MAX_CARD_CHARACTERS);
+      editor.value = editor.value.slice(0, MAX_CARD_CHARACTERS);
+      editor.setSelectionRange(cursor, cursor);
+    }
+
+    updateCounter();
+    resizeEditor();
+  });
+
+  editor.addEventListener("paste", (event) => {
+    const pastedText = event.clipboardData?.getData("text") ?? "";
+    const selectionLength = editor.selectionEnd - editor.selectionStart;
+    const available =
+      MAX_CARD_CHARACTERS - (editor.value.length - selectionLength);
+
+    if (pastedText.length > available) {
+      event.preventDefault();
+
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      const acceptedText = pastedText.slice(0, Math.max(0, available));
+
+      editor.setRangeText(acceptedText, start, end, "end");
+
+      updateCounter();
+      resizeEditor();
+    }
   });
 
   editor.addEventListener("blur", () => {
-    if (!editor.isConnected) {
+    if (!wrapper.isConnected) {
       return;
     }
 
@@ -593,19 +756,58 @@ function beginEditingCard(card, preview) {
     newPreview.classList.add("card-content");
     newPreview.innerHTML = renderMarkdown(editor.value);
 
-    editor.replaceWith(newPreview);
+    newPreview.addEventListener("click", (event) => {
+      if (event.target.closest(".markdown-task-checkbox")) {
+        return;
+      }
 
-    newPreview.addEventListener("click", () => {
       beginEditingCard(card, newPreview);
     });
+
+    newPreview.addEventListener("change", (event) => {
+      const checkbox = event.target.closest(".markdown-task-checkbox");
+
+      if (!checkbox) {
+        return;
+      }
+
+      const lineIndex = Number(checkbox.dataset.taskLine);
+      const lines = (card.dataset.markdown || "")
+        .replace(/\r\n?/g, "\n")
+        .split("\n");
+
+      if (!Number.isInteger(lineIndex) || !lines[lineIndex]) {
+        return;
+      }
+
+      lines[lineIndex] = lines[lineIndex].replace(
+        /^([\s>*+-]*\d*\.?\s*)\[([ xX])\]/,
+        (match, prefix) => `${prefix}[${checkbox.checked ? "x" : " "}]`,
+      );
+
+      card.dataset.markdown = lines.join("\n");
+    });
+
+    wrapper.replaceWith(newPreview);
+    keepCardInsideCanvas(card);
   });
+
+  editor.focus();
+  resizeEditor();
+  updateCounter();
 }
 
 // --------------------------------------------------
-//    Card creation
+// Card creation
 // --------------------------------------------------
 
 function createCard() {
+  if (canvas.querySelectorAll(":scope > .card").length >= MAX_CARDS) {
+    addCardButton.disabled = true;
+    addCardButton.title = `You can have up to ${MAX_CARDS} cards`;
+    return;
+  }
+
   if (welcome) {
     welcome.remove();
     welcome = null;
@@ -649,8 +851,36 @@ function createCard() {
   content.classList.add("card-content");
   content.setAttribute("data-placeholder", "Write something...");
 
-  content.addEventListener("click", () => {
+  content.addEventListener("click", (event) => {
+    if (event.target.closest(".markdown-task-checkbox")) {
+      return;
+    }
+
     beginEditingCard(card, content);
+  });
+
+  content.addEventListener("change", (event) => {
+    const checkbox = event.target.closest(".markdown-task-checkbox");
+
+    if (!checkbox) {
+      return;
+    }
+
+    const lineIndex = Number(checkbox.dataset.taskLine);
+    const lines = (card.dataset.markdown || "")
+      .replace(/\r\n?/g, "\n")
+      .split("\n");
+
+    if (!Number.isInteger(lineIndex) || !lines[lineIndex]) {
+      return;
+    }
+
+    lines[lineIndex] = lines[lineIndex].replace(
+      /^([\s>*+-]*\d*\.?\s*)\[([ xX])\]/,
+      (match, prefix) => `${prefix}[${checkbox.checked ? "x" : " "}]`,
+    );
+
+    card.dataset.markdown = lines.join("\n");
   });
 
   header.appendChild(dragGrip);
@@ -672,6 +902,11 @@ function createCard() {
 
   enableCardDragging(card, header);
 
+  if (canvas.querySelectorAll(":scope > .card").length >= MAX_CARDS) {
+    addCardButton.disabled = true;
+    addCardButton.title = `You can have up to ${MAX_CARDS} cards`;
+  }
+
   card.addEventListener("pointerenter", () => {
     hoveredCard = card;
   });
@@ -688,7 +923,7 @@ function createCard() {
 }
 
 // --------------------------------------------------
-//    Keyboard shortcuts
+// Keyboard shortcuts
 // --------------------------------------------------
 
 document.addEventListener("keydown", (event) => {
@@ -711,10 +946,12 @@ document.addEventListener("keydown", (event) => {
 });
 
 // --------------------------------------------------
-//    App events
+// App events
 // --------------------------------------------------
 
 addCardButton.addEventListener("click", createCard);
+
+setupCanvasZoom();
 
 workspace.addEventListener("scroll", () => {
   spawnIndex = 0;
