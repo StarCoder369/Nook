@@ -84,8 +84,8 @@ body {
 
 #canvas {
   position: relative;
-  width: 2400px;
-  height: 1600px;
+  width: 4000px;
+  height: 3000px;
   overflow: hidden;
 }
 /* #endregion */
@@ -118,11 +118,12 @@ body {
   position: absolute;
   width: 260px;
   min-height: 170px;
+  height: auto;
   border-radius: 11px;
   background: #fffdf8;
   border: 1px solid #e7e0d5;
   box-shadow: 0 3px 12px rgba(50, 40, 20, 0.06);
-  overflow: hidden;
+  overflow: visible;
   transition:
     box-shadow 150ms ease,
     transform 150ms ease,
@@ -371,6 +372,11 @@ body {
   margin-right: 6px;
   accent-color: #82745e;
 }
+
+.markdown-task-checkbox {
+  cursor: pointer;
+  accent-color: #82745e;
+}
 /* #endregion */
 
 /* #region Custom Formatting */
@@ -564,24 +570,29 @@ body {
 /* #endregion */
 
 /* #region Editor */
-
 .markdown-editor {
   display: block;
   width: 100%;
   min-height: 120px;
-  resize: vertical;
-  padding: 16px;
+  resize: none;
+  padding: 16px 16px 32px;
   border: none;
   outline: none;
   background: transparent;
   color: #6f675b;
   font: inherit;
   line-height: 1.6;
+  overflow: hidden;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 .markdown-editor::placeholder {
   color: #b0a797;
+}
+
+.markdown-editor-wrapper {
+  width: 100%;
 }
 
 /* #endregion */
