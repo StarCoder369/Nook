@@ -9,6 +9,10 @@ body {
   color: #403b33;
 }
 
+button {
+  font-family: inherit;
+}
+
 .app {
   display: flex;
   height: 100vh;
@@ -106,6 +110,55 @@ body {
 }
 /* #endregion */
 
+/* #region Sidebar color picker */
+/* Note: the JS hides this with an inline display, so don't use !important on display here. */
+
+.sidebar-colors {
+  margin-top: 20px;
+  padding: 14px;
+  border: 1px solid #e7e0d5;
+  border-radius: 10px;
+  background: #fffdf8;
+}
+
+.sidebar-colors-label {
+  display: block;
+  margin-bottom: 10px;
+  color: #938a7c;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sidebar-colors-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.color-swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1.5px solid rgba(64, 59, 51, 0.18);
+  border-radius: 50%;
+  background: var(--swatch-color);
+  cursor: pointer;
+}
+
+.color-swatch:hover {
+  box-shadow: 0 2px 6px rgba(50, 40, 20, 0.25);
+}
+
+.color-swatch.is-active {
+  /* Gap ring, then a colored ring */
+  box-shadow:
+    0 0 0 2px #fffdf8,
+    0 0 0 4px #82745e;
+}
+/* #endregion */
+
 /* #region Workspace */
 
 #workspace {
@@ -151,11 +204,11 @@ body {
 .card {
   position: absolute;
   width: 260px;
-  min-height: 170px;
   height: auto;
   border-radius: 11px;
-  background: #fffdf8;
-  border: 1px solid #e7e0d5;
+  /* --card-color / --card-border are set by the JS; the fallbacks match the default (first) color */
+  background: var(--card-color, #fffdf8);
+  border: 1px solid var(--card-border, #e7e0d5);
   box-shadow: 0 3px 12px rgba(50, 40, 20, 0.06);
   overflow: visible;
   transition:
@@ -168,6 +221,20 @@ body {
   box-shadow: 0 6px 18px rgba(50, 40, 20, 0.1);
 }
 
+.card:focus-within {
+  border-color: #c8b99e;
+}
+
+/* Selected card (the one the sidebar colors apply to) */
+.card.is-selected,
+.card.is-selected:hover {
+  border-color: #c8b99e;
+  box-shadow:
+    0 0 0 2px rgba(130, 116, 94, 0.3),
+    0 6px 18px rgba(50, 40, 20, 0.1);
+}
+
+/* Keep this after .is-selected so dragging wins */
 .card.is-dragging {
   transform: scale(1.02);
   box-shadow: 0 12px 30px rgba(50, 40, 20, 0.18);
@@ -183,6 +250,16 @@ body {
     transform 220ms ease;
 }
 
+/* Collapsed: only the title row is left */
+.card.is-collapsed {
+  height: auto;
+  min-height: 0;
+}
+
+.card.is-collapsed .card-header {
+  border-bottom-color: transparent;
+}
+
 /* #endregion */
 
 /* #region Card header */
@@ -193,7 +270,8 @@ body {
   gap: 10px;
   min-height: 48px;
   padding: 12px 36px 12px 16px;
-  border-bottom: 1px solid #f0ebe2;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--card-border, #e7e0d5) 55%, transparent);
   cursor: grab;
   touch-action: none;
 }
@@ -227,9 +305,40 @@ body {
 .card-title:focus {
   outline: none;
 }
+
+/* Briefly applied when you hit the title character limit */
+.card-title.is-flashing {
+  color: #b5543f;
+}
 /* #endregion */
 
-/* #region Delete button */
+/* #region Collapse + delete buttons */
+
+.card-collapse {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #a69a88;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.card-collapse:hover {
+  background: rgba(130, 116, 94, 0.14);
+  color: #6f624e;
+}
+
+.card.is-collapsed .card-collapse {
+  transform: rotate(-90deg);
+}
 
 .card-delete {
   position: absolute;
@@ -271,8 +380,11 @@ body {
 /* #region Card content */
 
 .card-content {
+  /* min-height (not height) so long text makes the card grow instead of spilling out */
   min-height: 120px;
+  height: auto;
   padding: 16px;
+  margin-bottom: 15px;
   color: #6f675b;
   font-size: 14px;
   line-height: 1.6;
@@ -287,18 +399,6 @@ body {
 
 .card-content:focus {
   outline: none;
-}
-
-.card:focus-within {
-  border-color: #c8b99e;
-}
-
-.markdown-character-count {
-  font-style: italic;
-  color: #00000085;
-  padding: 5px;
-  letter-spacing: 1px;
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
 }
 
 /* #endregion */
@@ -618,7 +718,7 @@ body {
   width: 100%;
   min-height: 120px;
   resize: none;
-  padding: 16px 16px 32px;
+  padding: 16px;
   border: none;
   outline: none;
   background: transparent;
@@ -636,6 +736,292 @@ body {
 
 .markdown-editor-wrapper {
   width: 100%;
+}
+
+/* Bottom bar: formatting toolbar on the left, character count on the right */
+.markdown-editor-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 2px;
+  padding: 6px 10px 8px 8px;
+  border-top: 1px solid
+    color-mix(in srgb, var(--card-border, #e7e0d5) 55%, transparent);
+}
+
+.markdown-character-count {
+  /* Own row above the toolbar, right-aligned */
+  order: -1;
+  width: 100%;
+  text-align: right;
+  padding: 0 4px;
+  color: #938a7c;
+  font-size: 11px;
+  font-style: italic;
+  letter-spacing: 0.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.markdown-character-count.is-limit,
+.markdown-character-count.is-flashing {
+  color: #b5543f;
+  font-weight: 600;
+}
+/* #endregion */
+
+/* #region Editor toolbar */
+
+.editor-toolbar {
+  position: relative; /* anchors the "..." menu */
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.editor-tool {
+  min-width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #6f675b;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.editor-tool:hover {
+  background: rgba(130, 116, 94, 0.14);
+  color: #403b33;
+  transform: rotate(4deg) scale(1.05);
+  box-shadow: 0 10px 10px rgba(50, 40, 20, 0.05);
+}
+
+.editor-tool:active,
+.editor-tool.is-open {
+  background: rgba(130, 116, 94, 0.26);
+  color: #403b33;
+}
+
+.editor-tool-bold {
+  font-weight: 800;
+}
+
+.editor-tool-italic {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 15px;
+}
+
+.editor-tool-heading {
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.editor-tool-bullet-list,
+.editor-tool-horizontal-rule {
+  font-size: 16px;
+}
+
+/* The "..." button: slightly separated, with the dots centered */
+.editor-tool-more {
+  margin-left: 4px;
+  padding-bottom: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+/* Popup with the extra tools (opens above the toolbar) */
+.editor-more-menu {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  z-index: 20;
+  width: 190px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid #e7e0d5;
+  border-radius: 10px;
+  background: #fffdf8;
+  box-shadow: 0 8px 24px rgba(50, 40, 20, 0.16);
+}
+
+.editor-more-heading {
+  padding: 8px 8px 4px;
+  color: #aaa092;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.editor-more-heading:first-child {
+  padding-top: 4px;
+}
+
+.editor-more-item {
+  display: block;
+  width: 100%;
+  padding: 7px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #403b33;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.editor-more-item:hover {
+  background: #f1ece3;
+  transform: rotate(2deg) scale(1.05);
+  box-shadow: 0 10px 10px rgba(50, 40, 20, 0.05);
+}
+
+/* Callout items get a little accent bar in the callout's color */
+.editor-tool-callout-warning,
+.editor-tool-callout-info,
+.editor-tool-callout-success,
+.editor-tool-callout-error,
+.editor-tool-callout-tip,
+.editor-tool-callout-reminder,
+.editor-tool-callout-notification,
+.editor-tool-callout-personal {
+  border-left: 3px solid transparent;
+  border-radius: 3px 6px 6px 3px;
+}
+
+.editor-tool-callout-warning {
+  border-left-color: #e5bc78;
+}
+.editor-tool-callout-info {
+  border-left-color: #a8cbe5;
+}
+.editor-tool-callout-success {
+  border-left-color: #b8ce98;
+}
+.editor-tool-callout-error {
+  border-left-color: #dfa3a1;
+}
+.editor-tool-callout-tip {
+  border-left-color: #d0b2e7;
+}
+.editor-tool-callout-reminder {
+  border-left-color: #e7be91;
+}
+.editor-tool-callout-notification {
+  border-left-color: #b8c1e3;
+}
+.editor-tool-callout-personal {
+  border-left-color: #e4b4cf;
+}
+
+/* #endregion */
+
+/* #region Context menu */
+
+.card-context-menu {
+  z-index: 10000;
+  min-width: 160px;
+  padding: 6px;
+  border: 1px solid #e7e0d5;
+  border-radius: 10px;
+  background: #fffdf8;
+  box-shadow: 0 8px 24px rgba(50, 40, 20, 0.18);
+}
+
+.context-menu-item {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #403b33;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.context-menu-item:hover {
+  background: #f1ece3;
+}
+
+.context-menu-item.is-danger {
+  color: #a33e42;
+}
+
+.context-menu-item.is-danger:hover {
+  background: #f9e1e0;
+}
+
+.context-menu-item.is-disabled,
+.context-menu-item:disabled {
+  color: #b0a797;
+  background: transparent;
+  cursor: not-allowed;
+}
+
+/* #endregion */
+
+/* #region Undo popups */
+
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  /* centered on the workspace (the sidebar is 240px wide) */
+  left: calc(50% + 120px);
+  transform: translateX(-50%);
+  z-index: 10001;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 10px;
+  background: #403b33;
+  color: #faf8f3;
+  font-size: 14px;
+  box-shadow: 0 8px 24px rgba(50, 40, 20, 0.3);
+  pointer-events: auto;
+}
+
+.toast.is-leaving {
+  pointer-events: none;
+}
+
+.toast-undo {
+  padding: 5px 12px;
+  border: none;
+  border-radius: 6px;
+  background: #82745e;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toast-undo:hover {
+  background: #968770;
+}
+
+.toast-undo:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* #endregion */

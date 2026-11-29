@@ -3,20 +3,44 @@ const workspace = document.getElementById("workspace");
 const canvas = document.getElementById("canvas");
 const sidebar = document.getElementById("sidebar");
 const sidebar_footer = document.getElementById("sidebar-footer");
+const colorPicker = document.getElementById("sidebar-colors");
+const colorPickerList = document.getElementById("sidebar-colors-list");
 
 let welcome = document.getElementById("welcome");
 let hoveredCard = null;
+let selectedCard = null;
+let contextMenu = null;
+let toastContainer = null;
 
 let spawnIndex = 0;
 let highestZIndex = 0;
 
 const MAX_CARDS = 30;
-const MAX_CARD_CHARACTERS = 150;
+const MAX_CARD_CHARACTERS = 200;
+const MAX_TITLE_CHARACTERS = 40;
 const CANVAS_WIDTH = 4800;
 const CANVAS_HEIGHT = 3200;
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 2;
 const ZOOM_STEP = 0.1;
+
+const UNDO_DURATION = 3000; // how long the "Undo" popup stays (ms)
+const MAX_TOASTS = 4; // max undo popups visible at once
+
+// Preset card colors. Add/remove/rename here and the sidebar updates itself.
+// Each card gets the class `card-color-<name>` and the CSS variable `--card-color`.
+// Each swatch gets `color-swatch-<name>` and the CSS variable `--swatch-color`.
+// The FIRST color is the default: new cards start with it and it's pre-selected in the sidebar.
+// `value` = card background (--card-color), `border` = card border (--card-border).
+const CARD_COLORS = [
+  { name: "cream", label: "Default", value: "#fffdf8", border: "#e7e0d5" },
+  { name: "rose", label: "Rose", value: "#fbe6e2", border: "#ecc9c3" },
+  { name: "honey", label: "Honey", value: "#fcf1cf", border: "#ead9a3" },
+  { name: "sage", label: "Sage", value: "#e6f0dc", border: "#c9dbb6" },
+  { name: "sky", label: "Sky", value: "#e0edf8", border: "#b9d3e8" },
+];
+
+const DEFAULT_COLOR = CARD_COLORS[0].name;
 
 let zoomLevel = 1;
 let canvasShell = null;
@@ -42,6 +66,24 @@ const spawnOffsets = [
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
+}
+
+function flashElement(element) {
+  element.classList.add("is-flashing");
+  setTimeout(() => element.classList.remove("is-flashing"), 400);
+}
+
+function getCardCount() {
+  return canvas.querySelectorAll(":scope > .card:not(.is-dissolving)").length;
+}
+
+function updateAddCardButton() {
+  const full = getCardCount() >= MAX_CARDS;
+
+  addCardButton.disabled = full;
+  addCardButton.title = full
+    ? `You can have up to ${MAX_CARDS} cards`
+    : "Add card";
 }
 
 function centerCanvasOnStart() {
@@ -164,6 +206,113 @@ function keepCardInsideCanvas(card) {
 }
 
 // --------------------------------------------------
+// Card state helpers (used by duplicate + undo)
+// --------------------------------------------------
+
+function getCardMarkdown(card) {
+  // If the card is being edited, the live text is in the textarea.
+  const editor = card.querySelector(".markdown-editor");
+  return editor ? editor.value : card.dataset.markdown || "";
+}
+
+function getCardSnapshot(card) {
+  return {
+    title: card.querySelector(".card-title").textContent,
+    markdown: getCardMarkdown(card),
+    color: card.dataset.color || null,
+    collapsed: card.classList.contains("is-collapsed"),
+    x: parseFloat(card.style.left) || 0,
+    y: parseFloat(card.style.top) || 0,
+  };
+}
+
+// --------------------------------------------------
+// Card selection + color picker
+// --------------------------------------------------
+
+function selectCard(card) {
+  if (selectedCard === card) {
+    return;
+  }
+
+  if (selectedCard) {
+    selectedCard.classList.remove("is-selected");
+  }
+
+  selectedCard = card;
+
+  if (card) {
+    card.classList.add("is-selected");
+  }
+
+  updateColorPicker();
+}
+
+function clearSelection() {
+  selectCard(null);
+}
+
+function setCardColor(card, name) {
+  for (const color of CARD_COLORS) {
+    card.classList.remove(`card-color-${color.name}`);
+  }
+
+  // Unknown/missing names fall back to the default (first) color.
+  const color = CARD_COLORS.find((c) => c.name === name) ?? CARD_COLORS[0];
+
+  card.dataset.color = color.name;
+  card.classList.add(`card-color-${color.name}`);
+  card.style.setProperty("--card-color", color.value);
+  card.style.setProperty("--card-border", color.border);
+}
+
+function setupColorPicker() {
+  for (const color of CARD_COLORS) {
+    const swatch = document.createElement("button");
+
+    swatch.type = "button";
+    swatch.className = `color-swatch color-swatch-${color.name}`;
+    swatch.dataset.color = color.name;
+    swatch.style.setProperty("--swatch-color", color.value);
+    swatch.title = color.label;
+    swatch.setAttribute("aria-label", `Set card color to ${color.label}`);
+    swatch.setAttribute("aria-pressed", "false");
+
+    // Keep focus where it is (so an open editor doesn't close).
+    swatch.addEventListener("mousedown", (event) => event.preventDefault());
+
+    swatch.addEventListener("click", () => {
+      if (!selectedCard) {
+        return;
+      }
+
+      setCardColor(selectedCard, color.name);
+      updateColorPicker();
+    });
+
+    colorPickerList.appendChild(swatch);
+  }
+
+  updateColorPicker();
+}
+
+function updateColorPicker() {
+  const visible = Boolean(selectedCard);
+  const current = selectedCard?.dataset.color ?? "";
+
+  colorPicker.classList.toggle("is-visible", visible);
+  // Inline display so it hides/shows no matter what your CSS does.
+  colorPicker.style.display = visible ? "" : "none";
+
+  for (const swatch of colorPickerList.querySelectorAll(".color-swatch")) {
+    const active = swatch.dataset.color === current;
+
+    swatch.classList.toggle("is-active", active);
+    swatch.setAttribute("aria-pressed", String(active));
+  }
+}
+
+// --------------------------------------------------
 // Card spawning
 // --------------------------------------------------
 
@@ -269,7 +418,35 @@ function enableCardDragging(card, dragSurface) {
 }
 
 // --------------------------------------------------
-// Card dissolving
+// Card collapsing
+// --------------------------------------------------
+
+function setCardCollapsed(card, collapsed) {
+  const body = card.querySelector(".card-body");
+  const button = card.querySelector(".card-collapse");
+
+  if (collapsed) {
+    // Close the editor first so the text gets saved.
+    card.querySelector(".markdown-editor")?.blur();
+  }
+
+  card.classList.toggle("is-collapsed", collapsed);
+
+  // Inline display so collapsing works even before you style it.
+  body.style.display = collapsed ? "none" : "";
+
+  button.setAttribute("aria-expanded", String(!collapsed));
+  button.title = collapsed ? "Expand card" : "Collapse card";
+
+  keepCardInsideCanvas(card);
+}
+
+function toggleCardCollapsed(card) {
+  setCardCollapsed(card, !card.classList.contains("is-collapsed"));
+}
+
+// --------------------------------------------------
+// Card dissolving + undo popups
 // --------------------------------------------------
 
 function dissolveCard(card) {
@@ -277,27 +454,235 @@ function dissolveCard(card) {
     return;
   }
 
+  const snapshot = getCardSnapshot(card);
+
   card.classList.add("is-dissolving");
 
   if (hoveredCard === card) {
     hoveredCard = null;
   }
 
+  if (selectedCard === card) {
+    clearSelection();
+  }
+
+  updateAddCardButton();
+
+  let removed = false;
+
+  function removeCard() {
+    if (removed) {
+      return;
+    }
+
+    removed = true;
+    card.remove();
+    updateAddCardButton();
+  }
+
   card.addEventListener("transitionend", (event) => {
     if (event.target === card && event.propertyName === "transform") {
-      card.remove();
-      addCardButton.disabled = false;
-      addCardButton.title = "Add card";
+      removeCard();
     }
   });
 
-  setTimeout(() => {
-    if (card.isConnected) {
-      card.remove();
-      addCardButton.disabled = false;
-      addCardButton.title = "Add card";
+  setTimeout(removeCard, 300);
+
+  showUndoToast(snapshot);
+}
+
+function setupToasts() {
+  toastContainer = document.createElement("div");
+  toastContainer.className = "toast-container";
+  toastContainer.setAttribute("aria-live", "polite");
+  document.body.appendChild(toastContainer);
+}
+
+function showUndoToast(snapshot) {
+  const toast = document.createElement("div");
+  toast.className = "toast";
+  toast.setAttribute("role", "status");
+
+  const message = document.createElement("span");
+  message.className = "toast-message";
+  message.textContent = "Card dissolved";
+
+  const undoButton = document.createElement("button");
+  undoButton.type = "button";
+  undoButton.className = "toast-undo";
+  undoButton.textContent = "Undo";
+
+  toast.appendChild(message);
+  toast.appendChild(undoButton);
+
+  let timer = null;
+
+  function dismiss() {
+    clearTimeout(timer);
+
+    if (!toast.isConnected || toast.classList.contains("is-leaving")) {
+      return;
     }
-  }, 300);
+
+    toast.classList.add("is-leaving");
+    setTimeout(() => toast.remove(), 200);
+  }
+
+  function startTimer() {
+    clearTimeout(timer);
+    timer = setTimeout(dismiss, UNDO_DURATION);
+  }
+
+  toast._dismiss = dismiss;
+
+  // Pause while hovering so it doesn't vanish under the cursor.
+  toast.addEventListener("pointerenter", () => clearTimeout(timer));
+  toast.addEventListener("pointerleave", startTimer);
+
+  undoButton.addEventListener("click", () => {
+    const restored = createCard({ ...snapshot });
+
+    if (restored) {
+      clearTimeout(timer);
+      toast.remove();
+      return;
+    }
+
+    message.textContent = "Card limit reached";
+    undoButton.disabled = true;
+    startTimer();
+  });
+
+  toastContainer.appendChild(toast);
+  startTimer();
+
+  // Each dissolve gets its own popup, but don't let them pile up forever.
+  const active = toastContainer.querySelectorAll(".toast:not(.is-leaving)");
+
+  if (active.length > MAX_TOASTS) {
+    active[0]._dismiss();
+  }
+}
+
+// --------------------------------------------------
+// Card duplicating
+// --------------------------------------------------
+
+function duplicateCard(card) {
+  const snapshot = getCardSnapshot(card);
+
+  return createCard({
+    ...snapshot,
+    x: snapshot.x + 30,
+    y: snapshot.y + 30,
+  });
+}
+
+// --------------------------------------------------
+// Right-click context menu
+// --------------------------------------------------
+
+// Add more actions here later. `label` can be a string or a function(card).
+const cardMenuActions = [
+  {
+    id: "duplicate",
+    label: "Duplicate",
+    disabled: () => getCardCount() >= MAX_CARDS,
+    run: (card) => duplicateCard(card),
+  },
+  {
+    id: "collapse",
+    label: (card) =>
+      card.classList.contains("is-collapsed") ? "Expand" : "Collapse",
+    run: (card) => toggleCardCollapsed(card),
+  },
+  {
+    id: "dissolve",
+    label: "Dissolve",
+    danger: true,
+    run: (card) => dissolveCard(card),
+  },
+];
+
+function closeContextMenu() {
+  if (!contextMenu) {
+    return;
+  }
+
+  contextMenu.remove();
+  contextMenu = null;
+}
+
+function showCardContextMenu(card, x, y) {
+  closeContextMenu();
+  selectCard(card);
+
+  const menu = document.createElement("div");
+  menu.className = "card-context-menu";
+  menu.setAttribute("role", "menu");
+
+  for (const action of cardMenuActions) {
+    const item = document.createElement("button");
+    const isDisabled = action.disabled ? action.disabled(card) : false;
+
+    item.type = "button";
+    item.className = `context-menu-item context-menu-item-${action.id}`;
+    item.setAttribute("role", "menuitem");
+    item.textContent =
+      typeof action.label === "function" ? action.label(card) : action.label;
+
+    if (action.danger) {
+      item.classList.add("is-danger");
+    }
+
+    if (isDisabled) {
+      item.disabled = true;
+      item.classList.add("is-disabled");
+    }
+
+    item.addEventListener("click", () => {
+      closeContextMenu();
+      action.run(card);
+    });
+
+    menu.appendChild(item);
+  }
+
+  menu.addEventListener("contextmenu", (event) => event.preventDefault());
+
+  menu.style.position = "fixed";
+  document.body.appendChild(menu);
+
+  // Keep it on screen.
+  const left = clamp(x, 8, window.innerWidth - menu.offsetWidth - 8);
+  const top = clamp(y, 8, window.innerHeight - menu.offsetHeight - 8);
+
+  menu.style.left = `${left}px`;
+  menu.style.top = `${top}px`;
+
+  contextMenu = menu;
+}
+
+function setupContextMenuDismissal() {
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (contextMenu && !contextMenu.contains(event.target)) {
+        closeContextMenu();
+      }
+    },
+    true,
+  );
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      closeContextMenu();
+    }
+  });
+
+  workspace.addEventListener("scroll", closeContextMenu);
+  window.addEventListener("resize", closeContextMenu);
+  window.addEventListener("blur", closeContextMenu);
 }
 
 // --------------------------------------------------
@@ -681,13 +1066,531 @@ function registerCustomMarkdownExtensions() {
 }
 
 registerCustomMarkdownExtensions();
+
+// --------------------------------------------------
+// Editor toolbar (Markdown helpers)
+// --------------------------------------------------
+
+// Tool types:
+//   wrap   - puts markers around the selection (or around the cursor)
+//   line   - adds/removes a prefix on the selected line(s)
+//   insert - inserts text on its own line
+//   block  - wraps the selection in a multi-line block
+//   link   - inserts [text](url)
+// `primary: true` shows the tool on the toolbar, everything else goes in the "..." menu.
+const EDITOR_TOOLS = [
+  // Shown on the toolbar
+  {
+    id: "bold",
+    label: "B",
+    title: "Bold (Ctrl+B)",
+    type: "wrap",
+    before: "**",
+    after: "**",
+    primary: true,
+  },
+  {
+    id: "italic",
+    label: "I",
+    title: "Italic (Ctrl+I)",
+    type: "wrap",
+    before: "*",
+    after: "*",
+    primary: true,
+  },
+  {
+    id: "heading",
+    label: "H",
+    title: "Heading",
+    type: "line",
+    prefix: "# ",
+    detect: /^#{1,6}\s+/,
+    primary: true,
+  },
+  {
+    id: "bullet-list",
+    label: "•",
+    title: "Bulleted list",
+    type: "line",
+    prefix: "- ",
+    detect: /^[-*+]\s+/,
+    primary: true,
+  },
+  {
+    id: "task-list",
+    label: "☑",
+    title: "Checklist",
+    type: "line",
+    prefix: "- [ ] ",
+    detect: /^[-*+]\s+\[[ xX]\]\s+/,
+    primary: true,
+  },
+  {
+    id: "horizontal-rule",
+    label: "―",
+    title: "Horizontal line",
+    type: "insert",
+    text: "---",
+    primary: true,
+  },
+
+  // "..." menu: more formatting
+  {
+    id: "strikethrough",
+    label: "Strikethrough",
+    title: "Strikethrough",
+    type: "wrap",
+    before: "~~",
+    after: "~~",
+    group: "Formatting",
+  },
+  {
+    id: "inline-code",
+    label: "Inline code",
+    title: "Inline code",
+    type: "wrap",
+    before: "`",
+    after: "`",
+    group: "Formatting",
+  },
+  {
+    id: "link",
+    label: "Link",
+    title: "Link",
+    type: "link",
+    group: "Formatting",
+  },
+  {
+    id: "heading-2",
+    label: "Heading 2",
+    title: "Heading 2",
+    type: "line",
+    prefix: "## ",
+    detect: /^#{1,6}\s+/,
+    group: "Formatting",
+  },
+  {
+    id: "heading-3",
+    label: "Heading 3",
+    title: "Heading 3",
+    type: "line",
+    prefix: "### ",
+    detect: /^#{1,6}\s+/,
+    group: "Formatting",
+  },
+  {
+    id: "numbered-list",
+    label: "Numbered list",
+    title: "Numbered list",
+    type: "line",
+    prefix: (i) => `${i + 1}. `,
+    detect: /^\d+\.\s+/,
+    group: "Formatting",
+  },
+  {
+    id: "quote",
+    label: "Quote",
+    title: "Quote",
+    type: "line",
+    prefix: "> ",
+    detect: /^>\s?/,
+    group: "Formatting",
+  },
+  {
+    id: "code-block",
+    label: "Code block",
+    title: "Code block",
+    type: "block",
+    before: "```\n",
+    after: "\n```",
+    group: "Formatting",
+  },
+
+  // "..." menu: custom callouts (built from calloutTypes above)
+  ...Object.entries(calloutTypes).map(([type, name]) => ({
+    id: `callout-${type}`,
+    label: name,
+    title: `${name} callout`,
+    type: "block",
+    before: `::: ${type}\n`,
+    after: "\n:::",
+    group: "Callouts",
+  })),
+];
+
+// Replaces text in the textarea. Uses execCommand when possible so Ctrl+Z still works,
+// and respects the card character limit. Returns false if it would go over the limit.
+function insertIntoEditor(editor, start, end, text, selStart, selEnd) {
+  const newLength = editor.value.length - (end - start) + text.length;
+
+  if (newLength > MAX_CARD_CHARACTERS) {
+    const counter = editor
+      .closest(".markdown-editor-wrapper")
+      ?.querySelector(".markdown-character-count");
+
+    if (counter) {
+      flashElement(counter);
+    }
+
+    return false;
+  }
+
+  editor.focus();
+  editor.setSelectionRange(start, end);
+
+  let ok = false;
+
+  try {
+    ok = document.execCommand("insertText", false, text);
+  } catch (error) {
+    ok = false;
+  }
+
+  if (!ok) {
+    editor.setRangeText(text, start, end, "end");
+    editor.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  editor.setSelectionRange(start + selStart, start + selEnd);
+  return true;
+}
+
+function applyEditorTool(editor, tool) {
+  const value = editor.value;
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  const selected = value.slice(start, end);
+
+  switch (tool.type) {
+    case "wrap": {
+      const { before, after } = tool;
+      const single = before.length === 1;
+
+      // Already wrapped? Then remove the markers instead.
+      const alreadyWrapped =
+        start >= before.length &&
+        value.slice(start - before.length, start) === before &&
+        value.slice(end, end + after.length) === after &&
+        !(single && (value[start - 2] === before || value[end + 1] === after));
+
+      if (alreadyWrapped) {
+        insertIntoEditor(
+          editor,
+          start - before.length,
+          end + after.length,
+          selected,
+          0,
+          selected.length,
+        );
+      } else {
+        insertIntoEditor(
+          editor,
+          start,
+          end,
+          before + selected + after,
+          before.length,
+          before.length + selected.length,
+        );
+      }
+      break;
+    }
+
+    case "line": {
+      const lineStart = value.lastIndexOf("\n", start - 1) + 1;
+      let lineEnd = value.indexOf("\n", end);
+
+      if (lineEnd === -1) {
+        lineEnd = value.length;
+      }
+
+      const lines = value.slice(lineStart, lineEnd).split("\n");
+      const prefixFor = (i) =>
+        typeof tool.prefix === "function" ? tool.prefix(i) : tool.prefix;
+
+      const allHavePrefix = lines.every((line, i) =>
+        line.startsWith(prefixFor(i)),
+      );
+
+      const newLines = lines.map((line, i) => {
+        if (allHavePrefix) {
+          return line.slice(prefixFor(i).length);
+        }
+
+        return prefixFor(i) + line.replace(tool.detect, "");
+      });
+
+      const newBlock = newLines.join("\n");
+
+      if (start === end) {
+        const delta = newLines[0].length - lines[0].length;
+        const caret = Math.max(0, start - lineStart + delta);
+
+        insertIntoEditor(editor, lineStart, lineEnd, newBlock, caret, caret);
+      } else {
+        insertIntoEditor(
+          editor,
+          lineStart,
+          lineEnd,
+          newBlock,
+          0,
+          newBlock.length,
+        );
+      }
+      break;
+    }
+
+    case "insert": {
+      const lead = end > 0 && value[end - 1] !== "\n" ? "\n" : "";
+      const text = `${lead}${tool.text}\n`;
+
+      insertIntoEditor(editor, end, end, text, text.length, text.length);
+      break;
+    }
+
+    case "block": {
+      const lead = start > 0 && value[start - 1] !== "\n" ? "\n" : "";
+      const trail = end < value.length && value[end] !== "\n" ? "\n" : "";
+      const text = lead + tool.before + selected + tool.after + trail;
+      const innerStart = lead.length + tool.before.length;
+
+      insertIntoEditor(
+        editor,
+        start,
+        end,
+        text,
+        innerStart,
+        innerStart + selected.length,
+      );
+      break;
+    }
+
+    case "link": {
+      if (selected) {
+        const text = `[${selected}](https://)`;
+        const urlStart = selected.length + 3;
+
+        insertIntoEditor(editor, start, end, text, urlStart, urlStart + 8);
+      } else {
+        insertIntoEditor(editor, start, end, "[](https://)", 1, 1);
+      }
+      break;
+    }
+  }
+}
+
+function createEditorToolbar(editor) {
+  const toolbar = document.createElement("div");
+  toolbar.className = "editor-toolbar";
+  toolbar.setAttribute("role", "toolbar");
+  toolbar.setAttribute("aria-label", "Formatting");
+
+  const moreMenu = document.createElement("div");
+  moreMenu.className = "editor-more-menu";
+  moreMenu.style.display = "none";
+
+  const moreButton = document.createElement("button");
+
+  function setMoreOpen(open) {
+    moreMenu.classList.toggle("is-open", open);
+    moreMenu.style.display = open ? "" : "none";
+    moreButton.classList.toggle("is-open", open);
+    moreButton.setAttribute("aria-expanded", String(open));
+  }
+
+  function makeToolButton(tool, className) {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className = `${className} editor-tool-${tool.id}`;
+    button.textContent = tool.label;
+    button.title = tool.title;
+    button.setAttribute("aria-label", tool.title);
+    button.tabIndex = -1;
+
+    // Don't steal focus from the textarea (that would close the editor).
+    button.addEventListener("mousedown", (event) => event.preventDefault());
+
+    button.addEventListener("click", () => {
+      applyEditorTool(editor, tool);
+      setMoreOpen(false);
+    });
+
+    return button;
+  }
+
+  for (const tool of EDITOR_TOOLS.filter((t) => t.primary)) {
+    toolbar.appendChild(makeToolButton(tool, "editor-tool"));
+  }
+
+  moreButton.type = "button";
+  moreButton.className = "editor-tool editor-tool-more";
+  moreButton.textContent = "…";
+  moreButton.title = "More options";
+  moreButton.tabIndex = -1;
+  moreButton.setAttribute("aria-label", "More formatting options");
+  moreButton.setAttribute("aria-expanded", "false");
+  moreButton.addEventListener("mousedown", (event) => event.preventDefault());
+  moreButton.addEventListener("click", () => {
+    setMoreOpen(!moreMenu.classList.contains("is-open"));
+  });
+
+  toolbar.appendChild(moreButton);
+
+  let currentGroup = null;
+
+  for (const tool of EDITOR_TOOLS.filter((t) => !t.primary)) {
+    if (tool.group !== currentGroup) {
+      currentGroup = tool.group;
+
+      const heading = document.createElement("div");
+      heading.className = "editor-more-heading";
+      heading.textContent = currentGroup;
+      moreMenu.appendChild(heading);
+    }
+
+    moreMenu.appendChild(makeToolButton(tool, "editor-more-item"));
+  }
+
+  toolbar.appendChild(moreMenu);
+
+  return toolbar;
+}
+
+// --------------------------------------------------
+// Card title (character limit)
+// --------------------------------------------------
+
+function placeCaretAtEnd(element) {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  range.collapse(false);
+
+  const selection = window.getSelection();
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
+function setupTitleLimit(title) {
+  // Single line only.
+  title.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      title.blur();
+    }
+  });
+
+  // Block typing once the limit is reached.
+  title.addEventListener("beforeinput", (event) => {
+    if (
+      event.inputType === "insertParagraph" ||
+      event.inputType === "insertLineBreak"
+    ) {
+      event.preventDefault();
+      return;
+    }
+
+    if (event.inputType !== "insertText") {
+      return;
+    }
+
+    const selectedLength = window.getSelection().toString().length;
+    const incoming = (event.data ?? "").length;
+
+    if (
+      title.textContent.length - selectedLength + incoming >
+      MAX_TITLE_CHARACTERS
+    ) {
+      event.preventDefault();
+      flashElement(title);
+    }
+  });
+
+  // Paste: plain text, single line, trimmed to what fits.
+  title.addEventListener("paste", (event) => {
+    event.preventDefault();
+
+    const pasted = (event.clipboardData?.getData("text") ?? "").replace(
+      /\s*[\r\n]+\s*/g,
+      " ",
+    );
+    const selectedLength = window.getSelection().toString().length;
+    const available =
+      MAX_TITLE_CHARACTERS - (title.textContent.length - selectedLength);
+
+    if (available <= 0) {
+      flashElement(title);
+      return;
+    }
+
+    document.execCommand("insertText", false, pasted.slice(0, available));
+  });
+
+  // Safety net (drag-and-drop text, IME composition, etc.).
+  title.addEventListener("input", () => {
+    if (title.textContent.length > MAX_TITLE_CHARACTERS) {
+      title.textContent = title.textContent.slice(0, MAX_TITLE_CHARACTERS);
+      placeCaretAtEnd(title);
+      flashElement(title);
+    }
+  });
+
+  title.addEventListener("blur", () => {
+    title.textContent = title.textContent.trim() || "Untitled";
+  });
+}
+
 // --------------------------------------------------
 // Card editing
 // --------------------------------------------------
 
+function toggleTaskInMarkdown(card, checkbox) {
+  const lineIndex = Number(checkbox.dataset.taskLine);
+  const lines = (card.dataset.markdown || "")
+    .replace(/\r\n?/g, "\n")
+    .split("\n");
+
+  if (!Number.isInteger(lineIndex) || !lines[lineIndex]) {
+    return;
+  }
+
+  lines[lineIndex] = lines[lineIndex].replace(
+    /^([\s>*+-]*\d*\.?\s*)\[([ xX])\]/,
+    (match, prefix) => `${prefix}[${checkbox.checked ? "x" : " "}]`,
+  );
+
+  card.dataset.markdown = lines.join("\n");
+}
+
+// Builds the rendered (non-editing) view of a card's Markdown.
+function createPreview(card) {
+  const preview = document.createElement("div");
+  preview.classList.add("card-content");
+  preview.setAttribute("data-placeholder", "Write something...");
+  preview.innerHTML = renderMarkdown(card.dataset.markdown || "");
+
+  preview.addEventListener("click", (event) => {
+    if (event.target.closest(".markdown-task-checkbox")) {
+      return;
+    }
+
+    beginEditingCard(card, preview);
+  });
+
+  preview.addEventListener("change", (event) => {
+    const checkbox = event.target.closest(".markdown-task-checkbox");
+
+    if (checkbox) {
+      toggleTaskInMarkdown(card, checkbox);
+    }
+  });
+
+  return preview;
+}
+
 function beginEditingCard(card, preview) {
   if (
     card.classList.contains("is-dissolving") ||
+    card.classList.contains("is-collapsed") ||
     card.querySelector(".markdown-editor-wrapper")
   ) {
     return;
@@ -707,8 +1610,13 @@ function beginEditingCard(card, preview) {
   counter.className = "markdown-character-count";
   counter.textContent = `${editor.value.length}/${MAX_CARD_CHARACTERS}`;
 
+  const footer = document.createElement("div");
+  footer.className = "markdown-editor-footer";
+  footer.appendChild(createEditorToolbar(editor));
+  footer.appendChild(counter);
+
   wrapper.appendChild(editor);
-  wrapper.appendChild(counter);
+  wrapper.appendChild(footer);
   preview.replaceWith(wrapper);
 
   function resizeEditor() {
@@ -736,6 +1644,26 @@ function beginEditingCard(card, preview) {
     resizeEditor();
   });
 
+  editor.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      editor.blur();
+      return;
+    }
+
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
+      const key = event.key.toLowerCase();
+      const toolId = key === "b" ? "bold" : key === "i" ? "italic" : null;
+
+      if (toolId) {
+        event.preventDefault();
+        applyEditorTool(
+          editor,
+          EDITOR_TOOLS.find((tool) => tool.id === toolId),
+        );
+      }
+    }
+  });
+
   editor.addEventListener("paste", (event) => {
     const pastedText = event.clipboardData?.getData("text") ?? "";
     const selectionLength = editor.selectionEnd - editor.selectionStart;
@@ -756,50 +1684,19 @@ function beginEditingCard(card, preview) {
     }
   });
 
-  editor.addEventListener("blur", () => {
+  editor.addEventListener("blur", (event) => {
     if (!wrapper.isConnected) {
+      return;
+    }
+
+    // Focus moved to something inside the editor (e.g. the toolbar): stay open.
+    if (event.relatedTarget && wrapper.contains(event.relatedTarget)) {
       return;
     }
 
     card.dataset.markdown = editor.value;
 
-    const newPreview = document.createElement("div");
-    newPreview.classList.add("card-content");
-    newPreview.innerHTML = renderMarkdown(editor.value);
-
-    newPreview.addEventListener("click", (event) => {
-      if (event.target.closest(".markdown-task-checkbox")) {
-        return;
-      }
-
-      beginEditingCard(card, newPreview);
-    });
-
-    newPreview.addEventListener("change", (event) => {
-      const checkbox = event.target.closest(".markdown-task-checkbox");
-
-      if (!checkbox) {
-        return;
-      }
-
-      const lineIndex = Number(checkbox.dataset.taskLine);
-      const lines = (card.dataset.markdown || "")
-        .replace(/\r\n?/g, "\n")
-        .split("\n");
-
-      if (!Number.isInteger(lineIndex) || !lines[lineIndex]) {
-        return;
-      }
-
-      lines[lineIndex] = lines[lineIndex].replace(
-        /^([\s>*+-]*\d*\.?\s*)\[([ xX])\]/,
-        (match, prefix) => `${prefix}[${checkbox.checked ? "x" : " "}]`,
-      );
-
-      card.dataset.markdown = lines.join("\n");
-    });
-
-    wrapper.replaceWith(newPreview);
+    wrapper.replaceWith(createPreview(card));
     keepCardInsideCanvas(card);
   });
 
@@ -812,11 +1709,12 @@ function beginEditingCard(card, preview) {
 // Card creation
 // --------------------------------------------------
 
-function createCard() {
-  if (canvas.querySelectorAll(":scope > .card").length >= MAX_CARDS) {
-    addCardButton.disabled = true;
-    addCardButton.title = `You can have up to ${MAX_CARDS} cards`;
-    return;
+// options (all optional): { title, markdown, color, collapsed, x, y }
+// Returns the new card, or null if the card limit has been reached.
+function createCard(options = {}) {
+  if (getCardCount() >= MAX_CARDS) {
+    updateAddCardButton();
+    return null;
   }
 
   if (welcome) {
@@ -824,9 +1722,18 @@ function createCard() {
     welcome = null;
   }
 
+  const {
+    title: titleText = "Untitled",
+    markdown = "",
+    color = DEFAULT_COLOR,
+    collapsed = false,
+    x = null,
+    y = null,
+  } = options;
+
   const card = document.createElement("div");
   card.classList.add("card");
-  card.dataset.markdown = "";
+  card.dataset.markdown = markdown;
 
   const header = document.createElement("div");
   header.classList.add("card-header");
@@ -837,11 +1744,31 @@ function createCard() {
 
   const title = document.createElement("h3");
   title.classList.add("card-title");
-  title.textContent = "Untitled";
+  title.textContent = titleText.slice(0, MAX_TITLE_CHARACTERS) || "Untitled";
   title.contentEditable = "true";
   title.setAttribute("role", "textbox");
   title.setAttribute("aria-label", "Card title");
   title.spellcheck = false;
+  setupTitleLimit(title);
+
+  const collapseButton = document.createElement("button");
+  collapseButton.type = "button";
+  collapseButton.classList.add("card-collapse");
+  collapseButton.textContent = "▾";
+  collapseButton.setAttribute("aria-label", "Collapse card");
+  collapseButton.setAttribute("aria-expanded", "true");
+  collapseButton.title = "Collapse card";
+
+  // Don't start a drag when pressing the button.
+  collapseButton.addEventListener("pointerdown", (event) => {
+    event.stopPropagation();
+  });
+
+  collapseButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    selectCard(card);
+    toggleCardCollapsed(card);
+  });
 
   const deleteButton = document.createElement("button");
   deleteButton.classList.add("card-delete");
@@ -858,65 +1785,36 @@ function createCard() {
     dissolveCard(card);
   });
 
-  const content = document.createElement("div");
-  content.classList.add("card-content");
-  content.setAttribute("data-placeholder", "Write something...");
-
-  content.addEventListener("click", (event) => {
-    if (event.target.closest(".markdown-task-checkbox")) {
-      return;
-    }
-
-    beginEditingCard(card, content);
-  });
-
-  content.addEventListener("change", (event) => {
-    const checkbox = event.target.closest(".markdown-task-checkbox");
-
-    if (!checkbox) {
-      return;
-    }
-
-    const lineIndex = Number(checkbox.dataset.taskLine);
-    const lines = (card.dataset.markdown || "")
-      .replace(/\r\n?/g, "\n")
-      .split("\n");
-
-    if (!Number.isInteger(lineIndex) || !lines[lineIndex]) {
-      return;
-    }
-
-    lines[lineIndex] = lines[lineIndex].replace(
-      /^([\s>*+-]*\d*\.?\s*)\[([ xX])\]/,
-      (match, prefix) => `${prefix}[${checkbox.checked ? "x" : " "}]`,
-    );
-
-    card.dataset.markdown = lines.join("\n");
-  });
+  // Everything that collapses lives in the body.
+  const body = document.createElement("div");
+  body.classList.add("card-body");
+  body.appendChild(createPreview(card));
 
   header.appendChild(dragGrip);
   header.appendChild(title);
+  header.appendChild(collapseButton);
 
   card.appendChild(header);
   card.appendChild(deleteButton);
-  card.appendChild(content);
+  card.appendChild(body);
 
   canvas.appendChild(card);
 
-  const position = getSpawnPosition(card);
+  const position = x !== null && y !== null ? { x, y } : getSpawnPosition(card);
 
   card.style.left = `${position.x}px`;
   card.style.top = `${position.y}px`;
+
+  setCardColor(card, color);
+
+  if (collapsed) {
+    setCardCollapsed(card, true);
+  }
 
   bringCardToFront(card);
   keepCardInsideCanvas(card);
 
   enableCardDragging(card, header);
-
-  if (canvas.querySelectorAll(":scope > .card").length >= MAX_CARDS) {
-    addCardButton.disabled = true;
-    addCardButton.title = `You can have up to ${MAX_CARDS} cards`;
-  }
 
   card.addEventListener("pointerenter", () => {
     hoveredCard = card;
@@ -928,9 +1826,34 @@ function createCard() {
     }
   });
 
+  // Anything you do to a card makes it the selected one.
   card.addEventListener("pointerdown", () => {
     bringCardToFront(card);
+    selectCard(card);
   });
+
+  card.addEventListener("focusin", () => {
+    selectCard(card);
+  });
+
+  card.addEventListener("contextmenu", (event) => {
+    // Keep the normal browser menu inside text fields (copy/paste, etc.).
+    if (event.target.closest("textarea, [contenteditable='true']")) {
+      return;
+    }
+
+    if (card.classList.contains("is-dissolving")) {
+      return;
+    }
+
+    event.preventDefault();
+    showCardContextMenu(card, event.clientX, event.clientY);
+  });
+
+  selectCard(card);
+  updateAddCardButton();
+
+  return card;
 }
 
 // --------------------------------------------------
@@ -960,9 +1883,19 @@ document.addEventListener("keydown", (event) => {
 // App events
 // --------------------------------------------------
 
-addCardButton.addEventListener("click", createCard);
+addCardButton.addEventListener("click", () => createCard());
+
+// Clicking empty canvas space deselects the card.
+workspace.addEventListener("pointerdown", (event) => {
+  if (event.button === 0 && !event.target.closest(".card")) {
+    clearSelection();
+  }
+});
 
 setupCanvasZoom();
+setupColorPicker();
+setupToasts();
+setupContextMenuDismissal();
 
 workspace.addEventListener("scroll", () => {
   spawnIndex = 0;
