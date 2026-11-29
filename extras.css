@@ -1,0 +1,159 @@
+.sidebar {
+  overflow-y: auto;
+}
+.sidebar-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sidebar-canvases,
+.sidebar-tags {
+  margin-top: 20px;
+}
+.sidebar-tags-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.canvas-list,
+.tag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.canvas-tab,
+.tag-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.canvas-tab-name,
+.tag-pill {
+  flex: 1;
+  text-align: left;
+}
+
+/* Tag pill: colored circle on the left, name on the right */
+.tag-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 10px;
+}
+.tag-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+}
+.tag-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.tag-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.card-tag-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.sidebar-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Images */
+.card-images {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px;
+}
+.card-images:not(:empty) {
+  padding-top: 16px;
+}
+.image-block {
+  position: relative;
+  width: 100%;
+  min-height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.image-block:not(.has-image)::before {
+  content: attr(data-placeholder);
+  font-size: 12px;
+  padding: 8px;
+}
+.image-block img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.image-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+
+/* Box select + filtering */
+.select-box {
+  position: absolute;
+  pointer-events: none;
+  z-index: 99999;
+}
+.card-content {
+  min-height: 60px;
+}
+
+.filter-banner {
+  position: fixed;
+  top: 16px;
+  left: calc(50% + 120px);
+  transform: translateX(-50%);
+  z-index: 10002;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Help */
+.help-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.help-dialog {
+  width: min(620px, 92vw);
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+}
+.help-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.help-body {
+  overflow-y: auto;
+}
+
+.welcome-tips {
+  display: inline-block;
+  text-align: left;
+}

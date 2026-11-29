@@ -8,11 +8,14 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="extras.css">
+
+    <script src="help-content.js" defer></script>
     <script src="script.js" defer></script>
+    <script src="extras.js" defer></script>
 </head>
 
 <body>
@@ -25,10 +28,9 @@
 
             <div class="sidebar-tools">
                 <button id="add-card">+ New card</button>
+                <button id="add-image">+ Image block</button>
             </div>
 
-            <!-- Only visible while a card is selected. The swatch buttons are generated in script.js
-                 (see CARD_COLORS), so you only need to style the classes. -->
             <div class="sidebar-colors" id="sidebar-colors">
                 <span class="sidebar-colors-label">Card color</span>
                 <div class="sidebar-colors-list" id="sidebar-colors-list"></div>
@@ -36,22 +38,14 @@
 
             <div class="sidebar-footer" id="sidebar-footer">
                 <span>Made for the Hack Club YSWS: Hideout</span>
+                <button type="button" id="help-button" class="help-button" aria-label="Help" title="Help">?</button>
             </div>
         </aside>
 
         <main id="workspace">
-            <div id="canvas">
-
-                <div class="welcome" id="welcome">
-                    <h2>Your Nook</h2>
-                    <p>Start by adding something to your Nook.</p>
-                </div>
-
-            </div>
+            <div id="canvas"></div>
         </main>
-
     </div>
-
 </body>
 
 </html>
