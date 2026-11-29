@@ -38,6 +38,26 @@ body {
   padding: 12px 0;
 }
 
+.canvas-zoom-controls button {
+  background-color: #e5dcce;
+  padding: 4px 8px;
+  border-radius: 5px;
+  border-style: none;
+  transition: 150ms ease;
+}
+
+.canvas-zoom-controls button:hover {
+  background-color: #d6cdbd;
+  /* Horizontal offset, vertical offset, then blur, then color */
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  transform: scale(1.05);
+  transform: rotate(5deg);
+}
+
+.canvas-zoom-controls button:active {
+  transform: scale(0.85);
+}
+
 .brand {
   margin-bottom: 40px;
 }
@@ -70,10 +90,12 @@ body {
 
 .sidebar-tools button:hover {
   background: #6f624e;
+  transform: scale(1.05);
+  transform: rotate(2deg);
 }
 
 .sidebar-tools button:active {
-  transform: scale(0.98);
+  transform: scale(0.95);
 }
 
 .sidebar-footer {
