@@ -1,6 +1,7 @@
 const addCardButton = document.getElementById("add-card");
 const workspace = document.getElementById("workspace");
 const canvas = document.getElementById("canvas");
+const sidebar = document.getElementById("sidebar");
 
 let welcome = document.getElementById("welcome");
 let hoveredCard = null;
@@ -9,11 +10,11 @@ let spawnIndex = 0;
 let highestZIndex = 0;
 
 const MAX_CARDS = 30;
-const MAX_CARD_CHARACTERS = 2000;
-const CANVAS_WIDTH = 2400;
-const CANVAS_HEIGHT = 1600;
-const MIN_ZOOM = 0.5;
-const MAX_ZOOM = 1.5;
+const MAX_CARD_CHARACTERS = 150;
+const CANVAS_WIDTH = 4800;
+const CANVAS_HEIGHT = 3200;
+const MIN_ZOOM = 0.25;
+const MAX_ZOOM = 2;
 const ZOOM_STEP = 0.1;
 
 let zoomLevel = 1;
@@ -74,7 +75,7 @@ function setupCanvasZoom() {
     <button type="button" class="zoom-reset">Reset</button>
   `;
 
-  workspace.insertBefore(controls, canvasShell);
+  sidebar.append(controls);
 
   controls.querySelector(".zoom-out").addEventListener("click", () => {
     setZoom(zoomLevel - ZOOM_STEP);
