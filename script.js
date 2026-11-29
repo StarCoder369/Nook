@@ -263,6 +263,7 @@ function enableCardDragging(card, dragSurface) {
     if (dragSurface.hasPointerCapture(event.pointerId)) {
       dragSurface.releasePointerCapture(event.pointerId);
     }
+    stopDragging(event);
   });
   dragSurface.addEventListener("pointercancel", stopDragging);
 }
