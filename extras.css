@@ -109,7 +109,11 @@
   background: #e5dcce;
 }
 .tag-edit {
-  padding: 0 8px 0 2px;
+  border-radius: 10px;
+  border-style: solid;
+  border-color: rgb(184, 147, 147);
+  padding: 1px 6px;
+  margin: 5px;
   font-size: 11px;
 }
 .tag-dot {
@@ -321,7 +325,11 @@
 
 /* Canvas edit button + editor note */
 .canvas-tab-edit {
-  padding: 0 8px;
+  border-radius: 10px;
+  border-style: solid;
+  border-color: rgb(184, 147, 147);
+  padding: 2px 8px;
+  margin-right: 6px;
   font-size: 11px;
 }
 .tag-editor-note {

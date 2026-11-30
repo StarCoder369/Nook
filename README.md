@@ -6,8 +6,11 @@ Built for the Hack Club YSWS: Hideout
 
 _Note: This was created using the assistance of AI_
 
-**In Progress**
+**This website is still in progress**
+
 _Saving will be added soon_
+
+_This website may not work well on mobile_
 
 You can find the demo here: https://starcoder369.github.io/Nook/
 
