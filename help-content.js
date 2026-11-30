@@ -1,10 +1,7 @@
-// Edit this file to change the welcome tips and the help menu.
-// Each help section's `body` is Markdown (the same Markdown cards support).
-
 const WELCOME_TIPS = [
-  "Click “+ New card” to add a card. Click a card’s text to edit it.",
+  "Click “+ New card” to add a card. Click a card's text to edit it.",
   "Drag a card by its header to move it. Scroll to pan around.",
-  "Ctrl/Cmd + scroll, or the +/− buttons, to zoom.",
+  "Ctrl/Cmd + scroll, or the +/- buttons, to zoom.",
   "Drag on empty space to select several cards. Shift/Cmd/Ctrl + click adds to a selection.",
   "Click the ? in the sidebar for the full guide.",
 ];
@@ -12,25 +9,25 @@ const WELCOME_TIPS = [
 const HELP_SECTIONS = [
   {
     title: "Cards",
-    body: `- Click **+ New card** to add one (up to 30 per canvas).
+    body: `- Click **+ New card** to add a card to the canvas (max of 30).
 - Click the title or text to edit. Press **Esc** to finish.
-- Cards support Markdown: **bold**, *italic*, lists, checklists, links, code and callouts. Use the toolbar under the text.
+- Cards support Markdown. You can either manually format it or use the toolbar.
 - Drag the header to move a card. Use ▾ to collapse it.
 - Right-click a card to duplicate, collapse, or dissolve it. These apply to every selected card.
 - Hover a card and press **X** to dissolve it. Use **Undo** in the popup to bring it back.`,
   },
   {
     title: "Images",
-    body: `- While editing a card, click the 🖼 button in the toolbar. An empty image block is added on the line **after** your cursor.
+    body: `- While editing a card, click the 🖼 button in the toolbar. An empty image block is added onto the next line.
 - Drag an image file onto the empty block, or click the block to choose one.
 - Images keep the card width and the height follows the picture.
-- Click the × on an image to remove it. Click an image to keep editing the card.
+- Click the x on an image to remove it. Click an image to keep editing the card.
 - Image blocks appear in the text as a line like \`[[img:ab12]]\`. Moving that line moves the image.`,
   },
   {
     title: "Moving around and zooming",
     body: `- Scroll (or drag the scrollbars) to pan the canvas.
-- **Ctrl/Cmd + scroll** zooms in and out. The +/− buttons and **Reset** are in the sidebar.`,
+- **Ctrl/Cmd + scroll** zooms in and out. The +/- buttons and **Reset** are in the sidebar.`,
   },
   {
     title: "Selecting several cards",
