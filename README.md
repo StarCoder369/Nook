@@ -46,3 +46,18 @@ This will automatically get formatted into a warning panel in Nook.
 ---
 
 Remember, formatting only occurs when you click out of the panel. Editing mode converts it back into text.
+
+Also, please note that only simple formatting will occur within a block
+
+For example, you cannot do:
+
+```
+
+::: warning
+
+## This is a header
+
+:::
+
+This is not supported. Bold, italic, and similar formatting are supported though.
+```

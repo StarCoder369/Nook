@@ -1,3 +1,6 @@
+// Edit this file to change the welcome tips and the help menu.
+// Each help section's `body` is Markdown (the same Markdown cards support).
+
 const WELCOME_TIPS = [
   "Click “+ New card” to add a card. Click a card’s text to edit it.",
   "Drag a card by its header to move it. Scroll to pan around.",
@@ -13,15 +16,16 @@ const HELP_SECTIONS = [
 - Click the title or text to edit. Press **Esc** to finish.
 - Cards support Markdown: **bold**, *italic*, lists, checklists, links, code and callouts. Use the toolbar under the text.
 - Drag the header to move a card. Use ▾ to collapse it.
-- Right-click a card to duplicate, collapse, add an image block, or dissolve it.
+- Right-click a card to duplicate, collapse, or dissolve it. These apply to every selected card.
 - Hover a card and press **X** to dissolve it. Use **Undo** in the popup to bring it back.`,
   },
   {
     title: "Images",
-    body: `- Select a card and click **+ Image block**, or right-click it and choose *Add image block*.
-- Drag an image file onto the block, or click the block to pick a file.
+    body: `- While editing a card, click the 🖼 button in the toolbar. An empty image block is added on the line **after** your cursor.
+- Drag an image file onto the empty block, or click the block to choose one.
 - Images keep the card width and the height follows the picture.
-- Click the × on an image block to remove it.`,
+- Click the × on an image to remove it. Click an image to keep editing the card.
+- Image blocks appear in the text as a line like \`[[img:ab12]]\`. Moving that line moves the image.`,
   },
   {
     title: "Moving around and zooming",
@@ -38,18 +42,20 @@ const HELP_SECTIONS = [
   {
     title: "Canvases",
     body: `- Use the **Canvases** list in the sidebar. Click **+** to add one (up to 5, each with its own 30 cards).
-- Click a canvas to switch. Double-click its name to rename it. Use × to delete it.`,
+- Click a canvas to switch to it.
+- Double-click a canvas, or click its ✎, to rename it, change its color, or delete it.`,
   },
   {
     title: "Colors",
-    body: `- Select a card, then pick a color under **Card color** in the sidebar.`,
+    body: `- Select one or more cards, then pick a color under **Card color** in the sidebar.`,
   },
   {
     title: "Tags and filtering",
     body: `- Click **+** next to *Tags* to make a tag (up to 10). Name it and pick a color.
-- Select one or more cards and click a tag to assign it. Click it again to remove it.
+- Select one or more cards and click a tag to add it. Click it again to remove it. Cards can have several tags.
+- A card with tags shows a small 🏷 button in its header. Hover or click it to see the tags and remove them.
 - Use the ✎ button on a tag to rename, recolor or delete it.
-- Use the filter dropdown to show only cards with a tag, or cards with no tag.
+- Use the dropdown to show only cards with a tag, or cards with no tag.
 - In a filtered view you can pan and zoom, but not edit. Trying to edit exits the filter.`,
   },
 ];
