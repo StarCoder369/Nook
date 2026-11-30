@@ -9,6 +9,8 @@ _Note: This was created using the assistance of AI_
 **In Progress**
 _Saving will be added soon_
 
+You can find the demo here: https://starcoder369.github.io/Nook/
+
 ## Getting started
 
 Click **+ New card** in the sidebar to add a card. Click the title to rename it, and you can click the text to start writing. Click outside the card to see the formatted version.
