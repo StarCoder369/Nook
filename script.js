@@ -1348,6 +1348,23 @@ function applyEditorTool(editor, tool) {
     }
 
     case "block": {
+      // Callouts can't be nested: ignore the button inside an open callout.
+      if (tool.id.startsWith("callout-")) {
+        let inCallout = false;
+
+        for (const line of value.slice(0, start).split("\n")) {
+          const text = line.trim().toLowerCase();
+
+          if (text.startsWith("::: ")) inCallout = true;
+          else if (text === ":::") inCallout = false;
+        }
+
+        if (inCallout) {
+          flashElement(editor);
+          break;
+        }
+      }
+
       const lead = start > 0 && value[start - 1] !== "\n" ? "\n" : "";
       const trail = end < value.length && value[end] !== "\n" ? "\n" : "";
       const text = lead + tool.before + selected + tool.after + trail;
