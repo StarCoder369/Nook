@@ -548,8 +548,8 @@ function showUndoToast(snapshot) {
       return;
     }
 
+    // Keep Undo usable so the player can free up space and try again.
     message.textContent = "Card limit reached";
-    undoButton.disabled = true;
     startTimer();
   });
 

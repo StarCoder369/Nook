@@ -306,6 +306,9 @@ getCardSnapshot = (card) => ({
 createCard = function (options = {}) {
   // Restoring a group (undo of a multi-dissolve)
   if (options.group) {
+    // All or nothing: a partial restore would lose the rest of the group.
+    if (getCardCount() + options.group.length > MAX_CARDS) return null;
+
     let first = null;
     for (const snap of options.group) {
       const restored = createCard(snap);
