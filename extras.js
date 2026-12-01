@@ -229,9 +229,16 @@ applyEditorTool = function (editor, tool) {
   if (!card) return;
   card._images ||= {};
 
+  // Only one empty block at a time, so unused blocks can't fill the card.
+  const blocks = editor.value.matchAll(/^\s*\[\[img:(\w+)\]\]\s*$/gm);
+  if ([...blocks].some((m) => !card._images[m[1]])) {
+    flashElement(editor);
+    return;
+  }
+
   let id;
   do id = Math.random().toString(36).slice(2, 6);
-  while (card._images[id]);
+  while (card._images[id] || editor.value.includes(`[[img:${id}]]`));
 
   const value = editor.value;
   let end = value.indexOf("\n", editor.selectionEnd);
