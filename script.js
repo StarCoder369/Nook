@@ -721,8 +721,10 @@ function createMarkdownContext() {
     },
 
     restore(text) {
+      // Protected HTML can contain more placeholders (nested formatting).
       return text.replace(/\u0000(\d+)\u0000/g, (match, index) => {
-        return protectedHTML[Number(index)] ?? match;
+        const html = protectedHTML[Number(index)];
+        return html === undefined ? match : this.restore(html);
       });
     },
   };
@@ -755,7 +757,11 @@ function findMarkdownBlock(lines, index) {
 }
 
 function renderMarkdown(source) {
-  const lines = source.replace(/\r\n?/g, "\n").split("\n");
+  // NUL marks placeholders, so it must never come from the card text.
+  const lines = source
+    .replaceAll("\u0000", "")
+    .replace(/\r\n?/g, "\n")
+    .split("\n");
   const output = [];
 
   let index = 0;
@@ -813,7 +819,7 @@ registerMarkdownExtension({
 
   inline(text, context) {
     return text.replace(
-      /\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/gi,
+      /\[([^\]]+)\]\((https?:\/\/[^\s)\u0000]+|mailto:[^\s)\u0000]+)\)/gi,
       (match, label, url) => {
         return context.protect(
           `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`,
