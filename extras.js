@@ -109,8 +109,9 @@ registerMarkdownExtension({
   },
 });
 
-function shrinkImage(url, done) {
+function shrinkImage(url, done, fail) {
   const img = new Image();
+  img.onerror = fail;
   img.onload = () => {
     const w = Math.min(img.width, 600);
     const c = document.createElement("canvas");
@@ -128,14 +129,26 @@ function refreshPreview(card) {
   keepCardInsideCanvas(card);
 }
 
+function showImageError(card, id) {
+  const block = card.querySelector(`.image-block[data-image-id="${id}"]`);
+  if (!block) return;
+  block.dataset.placeholder = "That file isn't a usable image. Try another one.";
+}
+
 function setCardImage(card, id, file) {
-  if (!file || !file.type.startsWith("image/")) return;
+  if (!file) return;
+  if (!file.type.startsWith("image/")) return showImageError(card, id);
   const reader = new FileReader();
   reader.onload = () =>
-    shrinkImage(reader.result, (url) => {
-      card._images[id] = url;
-      refreshPreview(card);
-    });
+    shrinkImage(
+      reader.result,
+      (url) => {
+        card._images[id] = url;
+        refreshPreview(card);
+      },
+      () => showImageError(card, id),
+    );
+  reader.onerror = () => showImageError(card, id);
   reader.readAsDataURL(file);
 }
 
