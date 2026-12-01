@@ -1365,7 +1365,15 @@ function applyEditorTool(editor, tool) {
     }
 
     case "link": {
-      if (selected) {
+      const before = value.slice(0, start);
+      const inUrl = /\]\([^)\s]*$/.test(before);
+      const inLabel =
+        /\[[^\]\n]*$/.test(before) && /^[^[\n]*\]\(/.test(value.slice(end));
+
+      // Already inside a link: adding another one would break it.
+      if (inUrl || inLabel) {
+        flashElement(editor);
+      } else if (selected) {
         const text = `[${selected}](https://)`;
         const urlStart = selected.length + 3;
 
