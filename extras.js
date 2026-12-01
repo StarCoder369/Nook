@@ -301,6 +301,7 @@ getCardSnapshot = (card) => ({
   ...origSnapshot(card),
   tags: cardTags(card),
   images: { ...(card._images || {}) },
+  canvasRef: canvases[currentCanvas], // where Undo puts the card back
 });
 
 createCard = function (options = {}) {
@@ -312,6 +313,14 @@ createCard = function (options = {}) {
       first = first || restored;
     }
     return first;
+  }
+
+  // Undo after switching canvases: restore the card to the canvas it came from.
+  const home = options.canvasRef;
+  if (home && home !== canvases[currentCanvas]) {
+    if (!canvases.includes(home) || home.cards.length >= MAX_CARDS) return null;
+    home.cards.push({ ...options, canvasRef: home });
+    return true;
   }
 
   if (filterTag !== null) clearFilter();
@@ -879,7 +888,6 @@ function showCanvas(i) {
   hoveredCard = null;
   multi = new Set();
   clearSelection();
-  toastContainer.replaceChildren();
   currentCanvas = i;
   for (const snap of canvases[i].cards) createCard(snap);
   clearSelection();
